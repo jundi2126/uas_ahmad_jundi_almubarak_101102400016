@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerobak Kuda Isekai</title>
+<style>
+  :root {
+    --bg: #1b1a24; --panel: #262533; --panel2: #2f2e3f; --text: #ecebf5; --muted: #a5a3b8;
+    --accent: #f2b84b; --good: #6fd08c; --bad: #e86a5f; --line: #3c3b50;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, "Segoe UI", sans-serif; }
+  header { padding: 14px 20px; border-bottom: 1px solid var(--line); display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 20px; color: var(--accent); }
+  header span { color: var(--muted); font-size: 13px; }
+  main { display: grid; grid-template-columns: minmax(320px, 640px) minmax(320px, 1fr); gap: 16px; padding: 16px 20px; align-items: start; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 10px; font-size: 14px; color: var(--accent); text-transform: uppercase; letter-spacing: .05em; }
+  canvas#map { width: 100%; max-width: 640px; height: auto; border-radius: 6px; cursor: crosshair; background: #000; display: block; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+  label { color: var(--muted); font-size: 12px; }
+  select, input[type=number], button {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font: inherit;
+  }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #1b1a24; border-color: var(--accent); font-weight: 600; }
+  .hint { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 4px 6px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { color: var(--muted); font-weight: 500; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 90px; accent-color: var(--accent); }
+  .val { display: inline-block; width: 22px; text-align: right; color: var(--accent); }
+  .bar { height: 8px; background: var(--panel2); border-radius: 4px; overflow: hidden; min-width: 70px; }
+  .bar > i { display: block; height: 100%; background: linear-gradient(90deg, #6fd08c, #f2b84b, #e86a5f); }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; font-size: 11.5px; color: var(--muted); }
+  .legend b { display: inline-block; width: 12px; height: 12px; vertical-align: -2px; margin-right: 4px; border-radius: 2px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+  .stat { background: var(--panel2); border-radius: 8px; padding: 8px; text-align: center; }
+  .stat b { display: block; font-size: 18px; color: var(--accent); }
+  .stat span { font-size: 11px; color: var(--muted); }
+  #error { color: var(--bad); min-height: 18px; margin: 4px 0 0; }
+  ol#order { margin: 0; padding-left: 22px; }
+  ol#order li { padding: 2px 0; }
+  ol#order li.done { color: var(--good); }
+  canvas#conv { width: 100%; height: 120px; display: block; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="judul">Gerobak Kuda Isekai</h1>
+  <span>Fuzzy menilai prioritas &rarr; A*/BFS menghitung jalan &rarr; Genetic Algorithm menyusun urutan singgah</span>
+</header>
+
+<main>
+  <section>
+    <div class="card">
+      <canvas id="map" width="640" height="640"></canvas>
+      <div class="legend" id="legend"></div>
+      <p class="hint">Klik sel di peta untuk memasang / mencabut rintangan (misalnya jembatan runtuh). Rute dihitung ulang otomatis.</p>
+    </div>
+    <div class="card">
+      <h2>Animasi perjalanan</h2>
+      <div class="row">
+        <button id="play" class="primary">&#9654; Putar ulang</button>
+        <label>Kecepatan <input type="range" id="speed" min="1" max="10" value="6"></label>
+      </div>
+      <ol id="order"></ol>
+    </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <h2>Pengaturan</h2>
+      <div class="row">
+        <label>Algoritma pencarian
+          <select id="algo"><option value="astar">A* (biaya minimum)</option><option value="bfs">BFS (langkah minimum)</option></select>
+        </label>
+        <label>Titik akhir
+          <select id="akhir"></select>
+        </label>
+        <label>Seed GA <input type="number" id="seed" value="42" style="width:70px"></label>
+        <button id="run" class="primary">Jalankan</button>
+        <button id="resetBlok">Reset rintangan</button>
+      </div>
+      <div id="error"></div>
+    </div>
+
+    <div class="card">
+      <h2>Pemukiman dan masukan fuzzy</h2>
+      <table id="settle">
+        <thead><tr><th>Aktif</th><th>Nama</th><th>Urgensi</th><th>Bahaya</th><th>Prioritas</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="hint">Urgensi dan bahaya (0-10) masuk ke sistem fuzzy; skor prioritasnya memengaruhi fitness GA, jadi urutan singgah ikut berubah.</p>
+    </div>
+
+    <div class="card">
+      <h2>Hasil</h2>
+      <div class="stats">
+        <div class="stat"><b id="sCost">-</b><span>biaya perjalanan</span></div>
+        <div class="stat"><b id="sSteps">-</b><span>langkah</span></div>
+        <div class="stat"><b id="sExp">-</b><span>simpul diperiksa</span></div>
+        <div class="stat"><b id="sTime">-</b><span>waktu cari (ms)</span></div>
+      </div>
+      <table id="segs">
+        <thead><tr><th>#</th><th>Dari &rarr; Ke</th><th class="num">Langkah</th><th class="num">Biaya</th><th class="num">Diperiksa</th><th class="num">ms</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Konvergensi GA <span id="fit" style="color:var(--muted);text-transform:none;font-weight:400"></span></h2>
+      <canvas id="conv" width="560" height="120"></canvas>
+    </div>
+  </section>
+</main>
+
+<script>
+const COLORS = {"#": "#4a4a4a", ".": "#e8d9a8", ",": "#b9d98b", "f": "#3f7d4b", "m": "#c0392b"};
+const CS = 32;                      // ukuran sel (px)
+let cfg = null, state = [], blocked = new Set(), plan = null;
+let anim = {cells: [], stopAt: {}, idx: 0, last: 0, raf: null};
+let debounce = null;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const key = (r, c) => r + "," + c;
+
+async function init() {
+  cfg = await (await fetch("/api/config")).json();
+  $("judul").textContent = cfg.judul || "Gerobak Kuda Isekai";
+  const cv = $("map");
+  cv.width = cfg.peta[0].length * CS; cv.height = cfg.peta.length * CS;
+  state = cfg.pemukiman.map(s => ({...s}));
+  (cfg.rintangan_tambahan || []).forEach(p => blocked.add(key(p[0], p[1])));
+
+  $("akhir").innerHTML = '<option value="">bebas (tanpa titik akhir)</option>' +
+    cfg.pemukiman.map(s => `<option value="${esc(s.nama)}">${esc(s.nama)}</option>`).join("");
+  $("akhir").value = cfg.titik_akhir || "";
+
+  $("legend").innerHTML = Object.entries(cfg.legenda).map(([k, v]) =>
+    `<span><b style="background:${COLORS[k]}"></b>${esc(v)}</span>`).join("");
+
+  buildSettleTable();
+  $("algo").onchange = $("akhir").onchange = $("seed").onchange = schedule;
+  $("run").onclick = run;
+  $("play").onclick = () => startAnim();
+  $("resetBlok").onclick = () => { blocked.clear(); schedule(); };
+  cv.onclick = onMapClick;
+  run();
+}
+
+function buildSettleTable() {
+  const tb = $("settle").querySelector("tbody");
+  tb.innerHTML = "";
+  state.forEach((s, i) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><input type="checkbox" ${s.aktif ? "checked" : ""}></td>
+      <td>${esc(s.nama)}</td>
+      <td><input type="range" min="0" max="10" step="0.5" value="${s.urgensi}"> <span class="val">${s.urgensi}</span></td>
+      <td><input type="range" min="0" max="10" step="0.5" value="${s.bahaya}"> <span class="val">${s.bahaya}</span></td>
+      <td><div class="bar"><i style="width:0%"></i></div></td>`;
+    const [chk, , u, b] = tr.children;
+    chk.firstChild.onchange = e => { s.aktif = e.target.checked; schedule(); };
+    u.firstChild.oninput = e => { s.urgensi = +e.target.value; u.querySelector(".val").textContent = s.urgensi; schedule(); };
+    b.firstChild.oninput = e => { s.bahaya = +e.target.value; b.querySelector(".val").textContent = s.bahaya; schedule(); };
+    tb.appendChild(tr);
+  });
+}
+
+function schedule() { clearTimeout(debounce); debounce = setTimeout(run, 250); }
+
+function onMapClick(e) {
+  const cv = $("map"), rect = cv.getBoundingClientRect();
+  const c = Math.floor((e.clientX - rect.left) / rect.width * cfg.peta[0].length);
+  const r = Math.floor((e.clientY - rect.top) / rect.height * cfg.peta.length);
+  const here = [cfg.titik_awal, ...cfg.pemukiman.map(s => s.pos)];
+  if (here.some(p => p[0] === r && p[1] === c)) return;        // jangan blokir titik penting
+  if (cfg.peta[r][c] === "#") return;                          // sudah rintangan bawaan
+  const k = key(r, c);
+  blocked.has(k) ? blocked.delete(k) : blocked.add(k);
+  schedule();
+}
+
+async function run() {
+  $("error").textContent = "";
+  const body = {
+    algo: $("algo").value, seed: +$("seed").value || 0, akhir: $("akhir").value,
+    pemukiman: state.map(({nama, aktif, urgensi, bahaya}) => ({nama, aktif, urgensi, bahaya})),
+    blokir: [...blocked].map(k => k.split(",").map(Number)),
+  };
+  const res = await fetch("/api/plan", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const data = await res.json();
+  if (!res.ok) { $("error").textContent = "Gagal: " + data.error; return; }
+  plan = data;
+  render();
+  startAnim();
+}
+
+function render() {
+  $("sCost").textContent = plan.cost;
+  $("sSteps").textContent = plan.total_steps;
+  $("sExp").textContent = plan.total_expanded;
+  $("sTime").textContent = plan.total_time_ms.toFixed(2);
+  $("fit").textContent = `  fitness akhir ${plan.fitness}`;
+
+  const byName = Object.fromEntries(plan.prioritas.map(p => [p.nama, p.skor]));
+  [...$("settle").querySelector("tbody").children].forEach((tr, i) => {
+    const sc = byName[state[i].nama];
+    const bar = tr.querySelector(".bar > i");
+    bar.style.width = (sc === undefined ? 0 : sc) + "%";
+    tr.lastElementChild.title = sc === undefined ? "tidak dihitung" : sc;
+  });
+
+  $("segs").querySelector("tbody").innerHTML = plan.segments.map((s, i) =>
+    `<tr><td>${i + 1}</td><td>${esc(s.dari)} &rarr; ${esc(s.ke)}</td><td class="num">${s.steps}</td>
+     <td class="num">${s.cost}</td><td class="num">${s.expanded}</td><td class="num">${s.time_ms}</td></tr>`).join("");
+
+  $("order").innerHTML = plan.urutan.slice(1).map((n, i) => {
+    const sc = byName[n];
+    return `<li id="o${i}">${esc(n)}${sc === undefined ? "" : ` <span style="color:var(--muted)">(prioritas ${sc})</span>`}</li>`;
+  }).join("");
+  drawConv();
+}
+
+function segColor(i, n) { return `hsl(${200 + 140 * i / Math.max(1, n - 1)}, 85%, 60%)`; }
+
+function startAnim() {
+  if (!plan) return;
+  cancelAnimationFrame(anim.raf);
+  anim.cells = []; anim.cellSeg = []; anim.stopAt = {};
+  plan.segments.forEach((s, i) => {
+    s.path.forEach((p, j) => { if (!(i > 0 && j === 0)) { anim.cells.push(p); anim.cellSeg.push(i); } });
+    anim.stopAt[anim.cells.length - 1] = i;           // sel ke-n adalah tujuan segmen i
+  });
+  anim.idx = 0; anim.last = performance.now();
+  tick(performance.now());
+}
+
+function tick(now) {
+  const delay = 260 - 25 * (+$("speed").value);       // ms per sel
+  while (now - anim.last >= delay && anim.idx < anim.cells.length - 1) { anim.idx++; anim.last += delay; }
+  draw();
+  [...$("order").children].forEach((li, i) => {
+    const arrived = Object.entries(anim.stopAt).some(([cell, seg]) => seg === i && +cell <= anim.idx);
+    li.className = arrived ? "done" : "";
+  });
+  if (anim.idx < anim.cells.length - 1) anim.raf = requestAnimationFrame(tick);
+}
+
+function draw() {
+  const cv = $("map"), g = cv.getContext("2d");
+  const H = cfg.peta.length, W = cfg.peta[0].length;
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
+    const ch = cfg.peta[r][c];
+    g.fillStyle = COLORS[ch] || COLORS["#"];
+    g.fillRect(c * CS, r * CS, CS, CS);
+    if (blocked.has(key(r, c))) {
+      g.fillStyle = "#222"; g.fillRect(c * CS, r * CS, CS, CS);
+      g.strokeStyle = "#e86a5f"; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(c * CS + 6, r * CS + 6); g.lineTo(c * CS + CS - 6, r * CS + CS - 6);
+      g.moveTo(c * CS + CS - 6, r * CS + 6); g.lineTo(c * CS + 6, r * CS + CS - 6); g.stroke();
+    }
+  }
+  g.strokeStyle = "rgba(0,0,0,.08)"; g.lineWidth = 1;
+  for (let i = 0; i <= W; i++) { g.beginPath(); g.moveTo(i * CS, 0); g.lineTo(i * CS, H * CS); g.stroke(); }
+  for (let i = 0; i <= H; i++) { g.beginPath(); g.moveTo(0, i * CS); g.lineTo(W * CS, i * CS); g.stroke(); }
+
+  const ctr = p => [p[1] * CS + CS / 2, p[0] * CS + CS / 2];
+  if (plan) {
+    // rute penuh (pudar), lalu bagian yang sudah dilalui (terang)
+    g.lineWidth = 4; g.lineJoin = "round"; g.lineCap = "round";
+    plan.segments.forEach((sg, i) => {
+      g.strokeStyle = segColor(i, plan.segments.length);
+      g.globalAlpha = 0.28; g.beginPath();
+      sg.path.forEach((p, j) => { const [x, y] = ctr(p); j ? g.lineTo(x, y) : g.moveTo(x, y); });
+      g.stroke(); g.globalAlpha = 1;
+    });
+    for (let k = 1; k <= anim.idx && k < anim.cells.length; k++) {
+      g.strokeStyle = segColor(anim.cellSeg[k], plan.segments.length);
+      const [x0, y0] = ctr(anim.cells[k - 1]), [x1, y1] = ctr(anim.cells[k]);
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+    }
+  }
+
+  // pemukiman
+  const order = plan ? Object.fromEntries(plan.urutan.map((n, i) => [n, i])) : {};
+  const visitedUpTo = i => Object.entries(anim.stopAt).some(([c, seg]) => seg === i - 1 && +c <= anim.idx);
+  cfg.pemukiman.forEach(s => {
+    const [x, y] = ctr(s.pos), o = order[s.nama];
+    const act = plan && o !== undefined;
+    g.beginPath(); g.arc(x, y, 11, 0, 7);
+    g.fillStyle = act ? (visitedUpTo(o) ? "#6fd08c" : "#fff") : "#999"; g.fill();
+    g.lineWidth = 2; g.strokeStyle = "#111"; g.stroke();
+    g.fillStyle = "#111"; g.font = "bold 12px system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(act ? o : "x", x, y + 1);
+    g.font = "11px system-ui"; g.textAlign = "left";
+    const w = g.measureText(s.nama).width;
+    const lx = (x + 15 + w + 4 > W * CS) ? x - 15 - w : x + 15;     // label ke kiri bila mepet tepi
+    g.fillStyle = "rgba(255,255,255,.82)"; g.fillRect(lx - 3, y - 19, w + 6, 14);
+    g.fillStyle = "#111"; g.fillText(s.nama, lx, y - 11);
+  });
+  const [sx, sy] = ctr(cfg.titik_awal);
+  g.font = "20px serif"; g.textAlign = "center"; g.fillText("\u2B50", sx, sy);
+
+  // gerobak
+  if (anim.cells.length) {
+    const [cx, cy] = ctr(anim.cells[anim.idx]);
+    g.font = "24px serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText("\uD83D\uDC34", cx, cy);
+  }
+}
+
+function drawConv() {
+  const cv = $("conv"), g = cv.getContext("2d"), h = plan.history;
+  g.clearRect(0, 0, cv.width, cv.height);
+  const min = Math.min(...h), max = Math.max(...h), pad = 8;
+  g.strokeStyle = "#f2b84b"; g.lineWidth = 2; g.beginPath();
+  h.forEach((v, i) => {
+    const x = pad + (cv.width - 2 * pad) * i / Math.max(1, h.length - 1);
+    const y = pad + (cv.height - 2 * pad) * (max === min ? 0.5 : (v - min) / (max - min));
+    i ? g.lineTo(x, y) : g.moveTo(x, y);
+  });
+  g.stroke();
+  g.fillStyle = "#a5a3b8"; g.font = "11px system-ui"; g.textAlign = "left"; g.textBaseline = "top";
+  g.fillText(`${max}`, 10, 10); g.textBaseline = "bottom"; g.fillText(`${min}`, 10, cv.height - 10);
+  g.textAlign = "right"; g.fillText(`generasi 0 \u2192 ${h.length - 1}`, cv.width - 10, cv.height - 10);
+}
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+{
+  "judul": "Gerobak Kuda Isekai: Perjalanan Pedagang Menuju Negeri Aurelia",
+  "legenda": {
+    ".": "jalan batu (biaya 1)",
+    ",": "padang rumput / jalan tanah (biaya 2)",
+    "f": "hutan / rawa (biaya 4)",
+    "m": "wilayah monster / bandit (biaya 6)",
+    "#": "gunung / tebing / sungai (rintangan)"
+  },
+  "biaya_medan": {".": 1, ",": 2, "f": 4, "m": 6},
+  "peta": [
+    "....,,,,ff,,,..#....",
+    "..,,,,fff,,..,.#....",
+    "..,,ff.ffm,,..,,#...",
+    "###.....fmm,,,..,#,,",
+    "...,,.,,ffm,.....#..",
+    "..,,,,,,,ff,,..###..",
+    ".##,,..,,,,,,.,,,,..",
+    "...,,.#.....,,,..,,,",
+    "..ff,.#.,,,,.,..mm..",
+    "..ff,,..,,##,,..mm..",
+    "...,,,,.,,#,,,,.,,..",
+    ",,,,.....,,,,,..,,,.",
+    "ff,,,.#######,,..,,.",
+    "fff,,.,,,,,,,,,,,,..",
+    "ff,,,,..,,,,mm,,....",
+    ",,,,..,,,,,,mm,,,##.",
+    ",ff,.,,,,#,,,,,.,...",
+    "..f,.,,.,#,,,fff,,..",
+    "...,..,,,,,,,,ff,,..",
+    ".....,,,,,,,,,,,,..."
+  ],
+  "titik_awal": [0, 0],
+  "titik_akhir": null,
+  "rintangan_tambahan": [],
+  "pemukiman": [
+    {"nama": "Desa Elm",           "pos": [2, 6],   "aktif": true,  "urgensi": 4,  "bahaya": 3},
+    {"nama": "Kota Pelabuhan Rin", "pos": [1, 18],  "aktif": true,  "urgensi": 6,  "bahaya": 2},
+    {"nama": "Benteng Batu",       "pos": [5, 18],  "aktif": true,  "urgensi": 8,  "bahaya": 7},
+    {"nama": "Desa Lembah",        "pos": [7, 3],   "aktif": true,  "urgensi": 3,  "bahaya": 2},
+    {"nama": "Kuil Kuno",          "pos": [9, 9],   "aktif": true,  "urgensi": 5,  "bahaya": 5},
+    {"nama": "Kota Emas",          "pos": [10, 14], "aktif": true,  "urgensi": 9,  "bahaya": 3},
+    {"nama": "Desa Nelayan",       "pos": [11, 1],  "aktif": true,  "urgensi": 2,  "bahaya": 1},
+    {"nama": "Guild Petualang",    "pos": [13, 10], "aktif": true,  "urgensi": 7,  "bahaya": 4},
+    {"nama": "Desa Rawa",          "pos": [16, 2],  "aktif": true,  "urgensi": 8,  "bahaya": 8},
+    {"nama": "Menara Penyihir",    "pos": [15, 5],  "aktif": true,  "urgensi": 6,  "bahaya": 6},
+    {"nama": "Kota Perbatasan",    "pos": [17, 16], "aktif": false, "urgensi": 5,  "bahaya": 6},
+    {"nama": "Ibu Kota Aurelia",   "pos": [19, 19], "aktif": false, "urgensi": 10, "bahaya": 1},
+    {"nama": "Desa Gunung",        "pos": [4, 12],  "aktif": false, "urgensi": 3,  "bahaya": 4}
+  ],
+  "parameter": {
+    "bobot_prioritas": 1.0,
+    "ga": {"pop_size": 100, "generations": 200, "pc": 0.9, "pm": 0.2, "elitism": 2, "tournament_k": 3}
+  }
+}
