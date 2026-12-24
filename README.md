@@ -1,4 +1,4 @@
-# Gerobak Kuda Isekai: Agen Pedagang Menuju Negeri Aurelia
+# Ahmad Jundi Al mUBARAK 101102400016
 
 Tugas Besar Praktikum Kecerdasan Buatan (karya bebas).
 Kamu adalah NPC pedagang di dunia isekai yang berkeliling dengan gerobak kuda dan singgah di
@@ -52,6 +52,4 @@ python experiments.py               # semua eksperimen -> results/
 ## Keluaran
 `results/rute.png`, `results/fuzzy_membership.png`, `results/ga_konvergensi.png`, `results/hasil_eksperimen.md`.
 
-## Sumber dan bantuan AI
-Isi bagian ini sebelum dikumpulkan: tuliskan bantuan AI (Claude) dan referensi yang dipakai,
-sesuai Bagian VI tugas. Link video demo: (isi di sini).
+##  Link video demo: 
