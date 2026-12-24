@@ -53,3 +53,4 @@ python experiments.py               # semua eksperimen -> results/
 `results/rute.png`, `results/fuzzy_membership.png`, `results/ga_konvergensi.png`, `results/hasil_eksperimen.md`.
 
 ##  Link video demo: 
+https://youtu.be/4sdK1xhYG3Y
