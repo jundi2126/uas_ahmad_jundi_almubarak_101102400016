@@ -52,5 +52,7 @@ python experiments.py               # semua eksperimen -> results/
 ## Keluaran
 `results/rute.png`, `results/fuzzy_membership.png`, `results/ga_konvergensi.png`, `results/hasil_eksperimen.md`.
 
+##  Sumber kode, referensi, dan bantuan AI yang digunakan :
+Claude
 ##  Link video demo: 
 https://youtu.be/4sdK1xhYG3Y
