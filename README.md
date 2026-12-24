@@ -1,4 +1,4 @@
-# Ahmad Jundi Al mUBARAK 101102400016
+# Ahmad Jundi Al Mubarak 101102400016
 
 Tugas Besar Praktikum Kecerdasan Buatan (karya bebas).
 Kamu adalah NPC pedagang di dunia isekai yang berkeliling dengan gerobak kuda dan singgah di
